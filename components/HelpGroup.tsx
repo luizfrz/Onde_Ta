@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { FiUsers } from "react-icons/fi";
 
 const GROUP = "https://chat.whatsapp.com/DPkVAvIaehO018Sa8EbiJx?s=cl&p=i&ilr=4&amv=1";
 
@@ -11,8 +12,9 @@ export default function HelpGroup() {
     <>
       <button
         onClick={() => dialog.current?.showModal()}
-        className="cursor-pointer rounded-full border border-brand bg-surface px-4 py-2 text-sm font-semibold text-accent transition hover:bg-brand hover:text-white"
+        className="flex cursor-pointer items-center gap-2 rounded-full border border-brand bg-surface px-4 py-2 text-sm font-semibold text-accent transition hover:bg-brand hover:text-white"
       >
+        <FiUsers size={18} className="flex-none" aria-hidden="true" />
         Tire sua dúvida no grupo
       </button>
 

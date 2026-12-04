@@ -97,6 +97,8 @@ export function describe(code: number): { label: string; icon: string } {
 
 const WET = (code: number) => (code >= 51 && code <= 67) || (code >= 80 && code <= 99);
 
+export const isRaining = (p: Place) => WET(p.code) || p.precipNow > 0;
+
 export function serraWarning(p: Place): string | null {
-  return WET(p.code) || p.precipNow > 0 ? "Chove agora na serra" : null;
+  return isRaining(p) ? "Chove agora na serra" : null;
 }

@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { BiStreetView } from "react-icons/bi";
+
 
 const BusMap = dynamic(() => import("./BusMap"), { ssr: false, loading: () => <div className="h-80 rounded-xl bg-card sm:h-105" /> });
 
@@ -118,9 +120,9 @@ export default function LiveShare() {
     <>
       <button
         onClick={() => setMode("share")}
-        className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-brand bg-surface px-4 py-2 text-sm font-semibold text-accent transition hover:bg-brand hover:text-white"
+        className="flex cursor-pointer items-center gap-2 rounded-full border border-brand bg-surface px-4 py-2 text-sm font-semibold text-accent transition hover:bg-brand hover:text-white"
       >
-        Veja onde estou
+        <BiStreetView size={18} className="flex-none" aria-hidden="true" /> Veja onde estou
       </button>
 
       <dialog

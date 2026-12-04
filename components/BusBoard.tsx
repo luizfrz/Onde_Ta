@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { holidayAlerts, type Holiday } from "@/lib/holidays";
-import { serraWarning, useWeather } from "@/lib/weather";
+import { isRaining, serraWarning, useWeather } from "@/lib/weather";
+import { FiThermometer } from "react-icons/fi";
 import { routes } from "@/lib/routes";
 import { cities, routeCities } from "@/lib/line";
 import ShareTrip from "./ShareTrip";
@@ -27,7 +28,7 @@ function HeatAlert({ temp }: { temp: number }) {
       role="alert"
     >
       <div className="grid size-11 flex-none place-items-center rounded-full bg-red-500 text-2xl text-white" aria-hidden="true">
-        🌡️
+        <FiThermometer className="motion-safe:animate-pulse" />
       </div>
       <div>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
@@ -146,6 +147,7 @@ export default function BusBoard() {
             {weather ? `${Math.round(weather.temp)}°C` : "—"}
           </strong>
           {weather && <span className="text-[.7rem] text-muted">sensação {Math.round(weather.feels)}°C</span>}
+          {weather && <span className="text-[.7rem] font-semibold text-accent">{isRaining(weather) ? "Chovendo agora" : "Sem chuva agora"}</span>}
         </div>
       </div>
 
@@ -214,6 +216,7 @@ export default function BusBoard() {
                 : `${cityOffset === r.toOffset ? "Chega em" : "Passa por"} ${city} por volta de ${ref.time}${dayHint} · sai de ${r.from} às ${orig.time} (+${delta} min)`;
           const c = next && countdown(next, now);
           const soon = !!c && c.total <= 600;
+          const notes = [...new Set(deps.flatMap((d) => d.note ?? []))];
           return (
             <div key={r.id} className="flex flex-col gap-2.5">
             <section className="flex flex-1 flex-col overflow-hidden rounded-xl bg-card shadow-[0_8px_24px_var(--shadow)]">
@@ -245,7 +248,8 @@ export default function BusBoard() {
                 )}
               </div>
 
-              <ul className="flex flex-wrap gap-2 px-4.5 pb-3">
+              <h3 className="px-4.5 pb-2 text-[.7rem] tracking-[.08em] text-muted uppercase">Todos os horários</h3>
+              <ul className="grid grid-cols-4 gap-2 px-4.5 pb-3">
                 {deps.map((d) => {
                   const off = !runsToday(d, now.isSunday);
                   const past = !off && toMinutes(d.time) * 60 < now.minutes * 60 + now.seconds;
@@ -253,17 +257,26 @@ export default function BusBoard() {
                   return (
                     <li
                       key={d.time}
-                      className={`flex flex-col rounded-md border px-2.5 py-1 tabular-nums ${
+                      className={`rounded-md border py-1.5 text-center font-bold tabular-nums ${
                         isNext ? "border-mint bg-cur-bg" : "border-line"
-                      } ${off || past ? "opacity-45 dark:opacity-50" : ""} ${off ? "line-through" : ""}`}
+                      } ${off || past ? "opacity-45 dark:opacity-50" : ""} ${off || past ? "line-through" : ""}`}
                     >
-                      <b>{d.time}</b>
-                      {d.note && <small className="text-[.68rem] text-muted">{d.note}</small>}
-                      {off && <small className="text-[.68rem] text-muted no-underline">não circula hoje</small>}
+                      {d.time}
+                      {d.note && "*"}
+                      {off && <span className="sr-only"> não circula hoje</span>}
+                      {past && <span className="sr-only"> já saiu</span>}
                     </li>
                   );
                 })}
               </ul>
+              {notes.map((n) => (
+                <p key={n} className="px-4.5 pb-2 text-[.75rem] text-muted">
+                  * Sai da {n}
+                </p>
+              ))}
+              {deps.some((d) => !runsToday(d, now.isSunday)) && (
+                <p className="mt-auto border-t border-line px-4.5 py-2 text-[.72rem] text-muted">Riscado: já saiu ou não circula hoje</p>
+              )}
             </section>
             <ShareTrip r={r} time={orig.time} tomorrow={!next} />
             </div>

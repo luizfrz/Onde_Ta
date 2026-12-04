@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FiDownload } from "react-icons/fi";
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 
@@ -40,8 +41,9 @@ export default function InstallButton() {
     <>
       <button
         onClick={() => dialog.current?.showModal()}
-        className="cursor-pointer rounded-full border border-brand bg-surface px-4 py-2 text-sm font-semibold text-accent transition hover:bg-brand hover:text-white"
+        className="flex cursor-pointer items-center gap-2 rounded-full border border-brand bg-surface px-4 py-2 text-sm font-semibold text-accent transition hover:bg-brand hover:text-white"
       >
+        <FiDownload size={18} className="flex-none" aria-hidden="true" />
         Instalar app
       </button>
 
