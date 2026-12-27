@@ -129,7 +129,7 @@ export default function LiveShare() {
         ref={ref}
         onClose={close}
         onClick={(e) => e.target === ref.current && ref.current?.close()}
-        className="m-auto w-[min(94vw,520px)] overflow-hidden rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-black/50"
+        className="visible m-auto w-[min(94vw,520px)] overflow-hidden rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-black/50"
       >
         <div className="max-h-[90vh] overflow-y-auto p-5">
           <div className="flex items-start justify-between gap-4">
