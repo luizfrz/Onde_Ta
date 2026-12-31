@@ -1,6 +1,6 @@
-<h1 align="center">Onde está a Topic?</h1>
-
-
+<div align="center">
+<img width="400" height="300" alt="1795612457525" src="https://github.com/user-attachments/assets/14dcf0f8-b08d-4fde-bb3b-c9bbe5846126" />
+</div>
 <p>
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white" />
   <img alt="React" src="https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB" />
