@@ -7,6 +7,7 @@ import { isRaining, serraWarning, useWeather } from "@/lib/weather";
 import { FiMoon, FiSun, FiSunrise, FiThermometer } from "react-icons/fi";
 import { routes } from "@/lib/routes";
 import { cities, routeCities } from "@/lib/line";
+import ReportModal, { type Report } from "./ReportModal";
 import ShareTrip from "./ShareTrip";
 import TripTracker from "./TripTracker";
 import { countdown, formatCountdown, getNow, nextDeparture, runsToday, toHHMM, toMinutes, type Now } from "@/lib/time";
@@ -121,6 +122,7 @@ function HolidayAlert({ when, holiday, startsIn }: { when: "Hoje" | "Amanhã"; h
 export default function BusBoard() {
   const [now, setNow] = useState<Now | null>(null);
   const [city, setCity] = useState<string | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
   const weatherData = useWeather();
   const weather = weatherData?.local ?? null;
 
@@ -204,6 +206,7 @@ export default function BusBoard() {
           <b className="text-[1.05rem]">Atenção!</b>
         </div>
         <p className="mt-1 text-[.92rem]">Confira no grupo se horário informado está circulando.</p>
+        <p className="mt-1 text-[.92rem]">Toque num horário para avisar se a Topic está atrasada ou não.</p>
       </div>
       <div className="-mt-2 mb-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Filtrar por cidade">
         {[null, ...cities.map((c) => c.name)].map((c) => (
@@ -293,21 +296,26 @@ export default function BusBoard() {
                           const past = !off && toMinutes(d.time) * 60 < now.minutes * 60 + now.seconds;
                           const isNext = next?.time === d.time;
                           return (
-                            <li
-                              key={d.time}
-                              className={`rounded-lg border py-2 text-center text-[.95rem] font-bold tabular-nums ${
-                                isNext
-                                  ? "border-brand bg-brand text-white shadow-md"
-                                  : off || past
-                                    ? "border-transparent bg-line/40 text-muted line-through"
-                                    : "border-line bg-surface"
-                              }`}
-                            >
-                              {d.time}
-                              {d.note && "*"}
-                              {isNext && <span className="sr-only"> próximo ônibus</span>}
-                              {off && <span className="sr-only"> não circula hoje</span>}
-                              {past && <span className="sr-only"> já saiu</span>}
+                            <li key={d.time}>
+                              <button
+                                onClick={() => setReport({ from: r.from, to: r.to, time: d.time, city })}
+                                disabled={off}
+                                className={`w-full rounded-lg border py-2 text-center text-[.95rem] font-bold tabular-nums transition enabled:cursor-pointer enabled:hover:border-brand enabled:active:scale-95 ${
+                                  isNext
+                                    ? "border-brand bg-brand text-white shadow-md"
+                                    : off
+                                      ? "border-transparent bg-line/40 text-muted line-through"
+                                      : past
+                                      ? "border-red-300 bg-red-50 text-red-700 line-through dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+                                      : "border-line bg-surface"
+                                }`}
+                              >
+                                {d.time}
+                                {d.note && "*"}
+                                {isNext && <span className="sr-only"> próximo ônibus</span>}
+                                {off && <span className="sr-only"> não circula hoje</span>}
+                                {past && <span className="sr-only"> já saiu</span>}
+                              </button>
                             </li>
                           );
                         })}
@@ -322,7 +330,7 @@ export default function BusBoard() {
                 </p>
               ))}
               {deps.some((d) => !runsToday(d, now.isSunday)) && (
-                <p className="mt-auto border-t border-line px-4.5 py-2 text-[.72rem] text-muted">Riscado: já saiu ou não circula hoje</p>
+                <p className="mt-auto border-t border-line px-4.5 py-2 text-[.72rem] text-muted">Cinza: não circula hoje</p>
               )}
             </section>
             <ShareTrip r={r} time={origTime} tomorrow={!next} />
@@ -330,6 +338,7 @@ export default function BusBoard() {
           );
         })}
       </div>
+      {report && <ReportModal report={report} onClose={() => setReport(null)} />}
     </>
   );
 }
