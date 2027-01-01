@@ -13,9 +13,48 @@ export default function ReportModal({ report, onClose }: { report: Report; onClo
   const { from, to, time, city } = report;
   const where = city && city !== from ? ` (em ${city})` : "";
 
-  const send = (status: string) => {
-    const text = `Topic ${from} → ${to}, horário das ${time}${where}: ${status}\nRelato feito às ${toHHMM(getNow().minutes)}.`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  const shareImage = async () => {
+    const W = 900, H = 640;
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d")!;
+    const text = (t: string, y: number, weight: number, px: number, color: string) => {
+      g.font = `${weight} ${px}px system-ui, sans-serif`;
+      g.fillStyle = color;
+      g.fillText(t, W / 2, y, W - 80);
+    };
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = "#dc2626";
+    g.fillRect(0, 0, W, 200);
+    text("⚠️ TOPIC ATRASADA", 105, 800, 64, "#fff");
+    text(`${from} → ${to}`, 270, 700, 46, "#0f172a");
+    text("HORÁRIO DAS", 345, 600, 26, "#64748b");
+    text(time, 435, 800, 120, "#dc2626");
+    if (where) text(where.trim(), 515, 500, 30, "#0f172a");
+    text(`Relato feito às ${toHHMM(getNow().minutes)}`, 565, 400, 26, "#64748b");
+    text("Onde está a Topic?", 605, 700, 24, "#64748b");
+
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
+    if (!blob) return;
+    const file = new File([blob], "atraso.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch {
+        return; // user cancelled
+      }
+    } else {
+      // no native file share (desktop), so download the image instead
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
     ref.current?.close();
   };
 
@@ -41,15 +80,10 @@ export default function ReportModal({ report, onClose }: { report: Report; onClo
             ×
           </button>
         </div>
-        <p className="mt-3 text-[.9rem] text-muted">Avise o pessoal: o WhatsApp abre com a mensagem pronta, é só escolher o grupo.</p>
-        <div className="mt-4 grid gap-2">
-          <button onClick={() => send("✅ não tá atrasada.")} className={`${btn} bg-brand text-white hover:opacity-90`}>
-            Não tá atrasado
-          </button>
-          <button onClick={() => send("⚠️ tá atrasada.")} className={`${btn} border border-line hover:border-brand`}>
-            Tá atrasado
-          </button>
-        </div>
+        <p className="mt-3 text-[.9rem] text-muted">Avise o pessoal: é gerada uma imagem do atraso para você mandar no grupo.</p>
+        <button onClick={shareImage} className={`${btn} mt-4 bg-brand text-white hover:opacity-90`}>
+          Tá atrasado
+        </button>
       </div>
     </dialog>
   );

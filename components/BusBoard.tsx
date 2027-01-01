@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { holidayAlerts, type Holiday } from "@/lib/holidays";
 import { isRaining, serraWarning, useWeather } from "@/lib/weather";
-import { FiMoon, FiSun, FiSunrise, FiThermometer } from "react-icons/fi";
+import { FiMoon, FiSun, FiSunrise } from "react-icons/fi";
 import { routes } from "@/lib/routes";
 import { cities, routeCities } from "@/lib/line";
 import ReportModal, { type Report } from "./ReportModal";
@@ -21,35 +21,13 @@ const sectionTitle =
   "mt-10 mb-6 text-center text-[1.6rem] font-bold text-ink after:mx-auto after:mt-2.5 after:block after:h-1 after:w-12 after:rounded after:bg-mint after:content-['']";
 
 const HOT_ABOVE = 33;
+const FEELS_HOT_FROM = 34;
 
 const periods = [
   { label: "Manhã", Icon: FiSunrise, from: 0, to: 12 * 60 },
   { label: "Tarde", Icon: FiSun, from: 12 * 60, to: 18 * 60 },
   { label: "Noite", Icon: FiMoon, from: 18 * 60, to: 24 * 60 },
 ];
-
-function HeatAlert({ temp }: { temp: number }) {
-  return (
-    <div
-      className="flex items-start gap-3.5 rounded-xl border border-l-[6px] border-red-300 border-l-red-500 bg-gradient-to-r from-red-50 to-orange-50 px-4.5 py-4 shadow-[0_4px_14px_rgba(239,68,68,.15)] dark:border-red-900 dark:border-l-red-500 dark:from-red-950 dark:to-orange-950"
-      role="alert"
-    >
-      <div className="grid size-11 flex-none place-items-center rounded-full bg-red-500 text-2xl text-white" aria-hidden="true">
-        <FiThermometer className="motion-safe:animate-pulse" />
-      </div>
-      <div>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-          <span className="rounded-full bg-red-500 px-2 py-0.5 text-[.68rem] font-bold tracking-[.08em] text-white uppercase">Calor</span>
-          <strong className="text-[1.05rem] text-red-900 dark:text-red-200">Muito quente: {Math.round(temp)}°C</strong>
-        </div>
-        <p className="mt-1 text-[.88rem] text-red-800 dark:text-red-300">
-          Cuidado com o calor: beba bastante água, evite ficar muito tempo no sol à espera do ônibus e redobre a atenção com
-          crianças, idosos e pessoas com problemas de saúde.
-        </p>
-      </div>
-    </div>
-  );
-}
 
 function RainAlert({ reason }: { reason: string }) {
   return (
@@ -144,6 +122,7 @@ export default function BusBoard() {
     m: Math.floor((untilMidnight % 3600) / 60),
     s: untilMidnight % 60,
   });
+  const hot = !!weather && (weather.temp > HOT_ABOVE || Math.round(weather.feels) >= FEELS_HOT_FROM);
   const serraAlert = weatherData ? serraWarning(weatherData.serra) : null;
   const cityOffset = city ? (cities.find((c) => c.name === city)?.offset ?? null) : null;
   const visible = routes.filter((r) => !city || routeCities(r.fromOffset, r.toOffset).includes(city));
@@ -165,17 +144,16 @@ export default function BusBoard() {
         </div>
         <div className={statusItem}>
           <span className={statusLabel}>{weatherData?.located}</span>
-          <strong className={`${statusValue} ${weather && weather.temp > HOT_ABOVE ? "text-red-500" : ""}`}>
+          <strong className={`${statusValue} ${hot ? "text-red-500" : ""}`}>
             {weather ? `${Math.round(weather.temp)}°C` : "—"}
           </strong>
-          {weather && <span className="text-[.7rem] text-muted">sensação {Math.round(weather.feels)}°C</span>}
+          {weather && <span className={`text-[.7rem] ${hot ? "font-bold text-red-500" : "text-muted"}`}>sensação {Math.round(weather.feels)}°C</span>}
           {weather && <span className="text-[.7rem] font-semibold text-accent">{isRaining(weather) ? "Chovendo agora" : "Sem chuva agora"}</span>}
         </div>
       </div>
 
-      {((weather && weather.temp > HOT_ABOVE) || serraAlert || today.length > 0 || tomorrow.length > 0) && (
+      {(serraAlert || today.length > 0 || tomorrow.length > 0) && (
         <div className="mt-5 grid gap-3">
-          {weather && weather.temp > HOT_ABOVE && <HeatAlert temp={weather.temp} />}
           {serraAlert && <RainAlert reason={serraAlert} />}
           {today.map((h) => <HolidayAlert key={h.name} when="Hoje" holiday={h} />)}
           {tomorrow.map((h) => <HolidayAlert key={h.name} when="Amanhã" holiday={h} startsIn={startsIn} />)}
@@ -206,7 +184,7 @@ export default function BusBoard() {
           <b className="text-[1.05rem]">Atenção!</b>
         </div>
         <p className="mt-1 text-[.92rem]">Confira no grupo se horário informado está circulando.</p>
-        <p className="mt-1 text-[.92rem]">Toque num horário para avisar se a Topic está atrasada ou não.</p>
+        <p className="mt-1 text-[.92rem]">Toque num horário para avisar que a Topic está atrasada.</p>
       </div>
       <div className="-mt-2 mb-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Filtrar por cidade">
         {[null, ...cities.map((c) => c.name)].map((c) => (
