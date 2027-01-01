@@ -29,7 +29,12 @@ export default function Home() {
         <BusBoard />
       </main>
 
-      <footer className="px-4 pb-8 text-center text-sm text-muted">Desenvolvido por Luiz França</footer>
+      <footer className="px-4 pb-8 text-center text-sm text-muted">
+        Desenvolvido por{" "}
+        <a href="https://www.linkedin.com/in/luiz-fran%C3%A7a-127262269/" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline-offset-2 hover:underline">
+          Luiz França
+        </a>
+      </footer>
     </>
   );
 }

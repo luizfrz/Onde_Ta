@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { holidayAlerts, type Holiday } from "@/lib/holidays";
 import { isRaining, serraWarning, useWeather } from "@/lib/weather";
-import { FiThermometer } from "react-icons/fi";
+import { FiMoon, FiSun, FiSunrise, FiThermometer } from "react-icons/fi";
 import { routes } from "@/lib/routes";
 import { cities, routeCities } from "@/lib/line";
 import ShareTrip from "./ShareTrip";
@@ -20,6 +20,12 @@ const sectionTitle =
   "mt-10 mb-6 text-center text-[1.6rem] font-bold text-ink after:mx-auto after:mt-2.5 after:block after:h-1 after:w-12 after:rounded after:bg-mint after:content-['']";
 
 const HOT_ABOVE = 33;
+
+const periods = [
+  { label: "Manhã", Icon: FiSunrise, from: 0, to: 12 * 60 },
+  { label: "Tarde", Icon: FiSun, from: 12 * 60, to: 18 * 60 },
+  { label: "Noite", Icon: FiMoon, from: 18 * 60, to: 24 * 60 },
+];
 
 function HeatAlert({ temp }: { temp: number }) {
   return (
@@ -66,7 +72,13 @@ function RainAlert({ reason }: { reason: string }) {
   );
 }
 
-function HolidayAlert({ when, holiday }: { when: "Hoje" | "Amanhã"; holiday: Holiday }) {
+const formatShift = (min: number) => {
+  const h = Math.floor(Math.abs(min) / 60);
+  const m = Math.abs(min) % 60;
+  return [h && `${h}h`, m && `${m} min`].filter(Boolean).join(" ");
+};
+
+function HolidayAlert({ when, holiday, startsIn }: { when: "Hoje" | "Amanhã"; holiday: Holiday; startsIn?: string }) {
   return (
     <div
       className="flex items-start gap-3.5 rounded-xl border border-l-[6px] border-al-line border-l-amber-500 bg-gradient-to-r from-al-bg1 to-al-bg2 px-4.5 py-4 shadow-[0_4px_14px_rgba(245,158,11,.15)]"
@@ -93,8 +105,9 @@ function HolidayAlert({ when, holiday }: { when: "Hoje" | "Amanhã"; holiday: Ho
             : holiday.optional
             ? "Ponto facultativo: os horários podem ser alterados."
             : "Pode haver mudança nos horários ou ônibus sem circular."}{" "}
-          Confirme com a  empresa antes de sair. 
+          Os ônibus podem atrasar ou adiantar de alguns minutos até horas. Confirme com a empresa antes de sair.
         </p>
+        {startsIn && <p className="mt-1 text-[.88rem] font-semibold tabular-nums text-al-title">O feriado começa em {startsIn}.</p>}
         {holiday.name === "Consciência Negra" && (
           <p className="mt-1 text-[.88rem] font-semibold text-al-title">
             ✊🏿 Dia da Consciência Negra: data de lembrar e honrar a luta e a resistência do povo negro!
@@ -121,7 +134,14 @@ export default function BusBoard() {
 
   const clock = `${String(Math.floor(now.minutes / 60)).padStart(2, "0")}:${String(now.minutes % 60).padStart(2, "0")}`;
 
-  const { today, tomorrow } = holidayAlerts(now);
+  const { today, tomorrow, shiftToday, shiftTomorrow } = holidayAlerts(now);
+  const untilMidnight = 86400 - (now.minutes * 60 + now.seconds);
+  const startsIn = formatCountdown({
+    total: untilMidnight,
+    h: Math.floor(untilMidnight / 3600),
+    m: Math.floor((untilMidnight % 3600) / 60),
+    s: untilMidnight % 60,
+  });
   const serraAlert = weatherData ? serraWarning(weatherData.serra) : null;
   const cityOffset = city ? (cities.find((c) => c.name === city)?.offset ?? null) : null;
   const visible = routes.filter((r) => !city || routeCities(r.fromOffset, r.toOffset).includes(city));
@@ -156,7 +176,7 @@ export default function BusBoard() {
           {weather && weather.temp > HOT_ABOVE && <HeatAlert temp={weather.temp} />}
           {serraAlert && <RainAlert reason={serraAlert} />}
           {today.map((h) => <HolidayAlert key={h.name} when="Hoje" holiday={h} />)}
-          {tomorrow.map((h) => <HolidayAlert key={h.name} when="Amanhã" holiday={h} />)}
+          {tomorrow.map((h) => <HolidayAlert key={h.name} when="Amanhã" holiday={h} startsIn={startsIn} />)}
         </div>
       )}
 
@@ -199,21 +219,29 @@ export default function BusBoard() {
           </button>
         ))}
       </div>
+      {shiftToday !== 0 && (
+        <p className="mb-4 text-center text-sm font-semibold text-accent" role="status">
+          Feriado hoje: horários {formatShift(shiftToday)} {shiftToday > 0 ? "mais tarde" : "mais cedo"}.
+        </p>
+      )}
       {visible.length === 0 && <p className="text-center text-muted">Nenhuma rota para esta cidade.</p>}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-5">
         {visible.map((r) => {
           const delta = cityOffset === null ? 0 : Math.abs(cityOffset - r.fromOffset);
-          const deps = delta === 0 ? r.departures : r.departures.map((d) => ({ ...d, time: toHHMM(toMinutes(d.time) + delta) }));
+          const shifted = (min: number) => r.departures.map((d) => ({ ...d, time: toHHMM(toMinutes(d.time) + min) }));
+          const deps = shifted(delta + shiftToday);
+          const tomorrowDeps = shifted(delta + shiftTomorrow);
           const next = nextDeparture(deps, now);
-          const ref = next ?? deps[0];
-          const orig = r.departures[deps.indexOf(ref)];
+          const ref = next ?? tomorrowDeps[0];
+          const index = next ? deps.indexOf(next) : 0;
+          const origTime = toHHMM(toMinutes(r.departures[index].time) + (next ? shiftToday : shiftTomorrow));
           const dayHint = next ? "" : " (amanhã)";
           const cityLine =
             cityOffset === null
               ? null
               : delta === 0
                 ? `Sai de ${city} às ${ref.time}${dayHint}`
-                : `${cityOffset === r.toOffset ? "Chega em" : "Passa por"} ${city} por volta de ${ref.time}${dayHint} · sai de ${r.from} às ${orig.time} (+${delta} min)`;
+                : `${cityOffset === r.toOffset ? "Chega em" : "Passa por"} ${city} por volta de ${ref.time}${dayHint} · sai de ${r.from} às ${origTime} (+${delta} min)`;
           const c = next && countdown(next, now);
           const soon = !!c && c.total <= 600;
           const notes = [...new Set(deps.flatMap((d) => d.note ?? []))];
@@ -242,33 +270,52 @@ export default function BusBoard() {
                   <>
                     <span className="w-full text-[.7rem] tracking-[.08em] text-muted uppercase">Sem mais saídas hoje</span>
                     <span className="font-semibold">
-                      Primeira de amanhã: <b>{deps[0].time}</b>
+                      Primeira de amanhã: <b>{tomorrowDeps[0].time}</b>
                     </span>
                   </>
                 )}
               </div>
 
               <h3 className="px-4.5 pb-2 text-[.7rem] tracking-[.08em] text-muted uppercase">Todos os horários</h3>
-              <ul className="grid grid-cols-4 gap-2 px-4.5 pb-3">
-                {deps.map((d) => {
-                  const off = !runsToday(d, now.isSunday);
-                  const past = !off && toMinutes(d.time) * 60 < now.minutes * 60 + now.seconds;
-                  const isNext = next?.time === d.time;
+              <div className="grid gap-2.5 px-4.5 pb-3">
+                {periods.map(({ label, Icon, from, to }) => {
+                  const items = deps.filter((d) => toMinutes(d.time) >= from && toMinutes(d.time) < to);
+                  if (items.length === 0) return null;
                   return (
-                    <li
-                      key={d.time}
-                      className={`rounded-md border py-1.5 text-center font-bold tabular-nums ${
-                        isNext ? "border-mint bg-cur-bg" : "border-line"
-                      } ${off || past ? "opacity-45 dark:opacity-50" : ""} ${off || past ? "line-through" : ""}`}
-                    >
-                      {d.time}
-                      {d.note && "*"}
-                      {off && <span className="sr-only"> não circula hoje</span>}
-                      {past && <span className="sr-only"> já saiu</span>}
-                    </li>
+                    <div key={label} className="grid grid-cols-[3.25rem_1fr] items-start gap-2">
+                      <h4 className="flex flex-col items-center gap-0.5 pt-1.5 text-[.68rem] font-semibold text-muted">
+                        <Icon className="text-base" aria-hidden="true" />
+                        {label}
+                      </h4>
+                      <ul className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-2">
+                        {items.map((d) => {
+                          const off = !runsToday(d, now.isSunday);
+                          const past = !off && toMinutes(d.time) * 60 < now.minutes * 60 + now.seconds;
+                          const isNext = next?.time === d.time;
+                          return (
+                            <li
+                              key={d.time}
+                              className={`rounded-lg border py-2 text-center text-[.95rem] font-bold tabular-nums ${
+                                isNext
+                                  ? "border-brand bg-brand text-white shadow-md"
+                                  : off || past
+                                    ? "border-transparent bg-line/40 text-muted line-through"
+                                    : "border-line bg-surface"
+                              }`}
+                            >
+                              {d.time}
+                              {d.note && "*"}
+                              {isNext && <span className="sr-only"> próximo ônibus</span>}
+                              {off && <span className="sr-only"> não circula hoje</span>}
+                              {past && <span className="sr-only"> já saiu</span>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
               {notes.map((n) => (
                 <p key={n} className="px-4.5 pb-2 text-[.75rem] text-muted">
                   * Sai da {n}
@@ -278,7 +325,7 @@ export default function BusBoard() {
                 <p className="mt-auto border-t border-line px-4.5 py-2 text-[.72rem] text-muted">Riscado: já saiu ou não circula hoje</p>
               )}
             </section>
-            <ShareTrip r={r} time={orig.time} tomorrow={!next} />
+            <ShareTrip r={r} time={origTime} tomorrow={!next} />
             </div>
           );
         })}
